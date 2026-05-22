@@ -193,13 +193,18 @@ var TOKEN = new URLSearchParams(window.location.search).get('token') || '';
 var DATA  = null;
 
 async function init() {
-  if (!TOKEN) { showErr('No approval token in this link.'); return; }
+  if (!TOKEN) {
+    showErr('No approval token found in this link. Please use the link provided by RBCCI staff.');
+    return;
+  }
   try {
     var r = await fetch(URL, { method:'POST', redirect:'follow', body: JSON.stringify({ __action:'fetchForApproval', token:TOKEN }) });
-    var d = JSON.parse(await r.text());
+    var raw = await r.text();
+    var d;
+    try { d = JSON.parse(raw); } catch(e) { throw new Error('Server returned an invalid response. Please try again later.'); }
     if (d.result === 'success') { DATA = d; render(d); }
-    else showErr(d.message || 'Invalid or expired link.');
-  } catch(e) { showErr('Could not connect: ' + e.message); }
+    else showErr(d.message || 'This approval link is invalid or has expired.');
+  } catch(e) { showErr('Could not connect to server: ' + e.message); }
 }
 
 function render(d) {
