@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBCCI — Board Approval</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --d7:#071a0e;--d6:#1a5c35;--ok:#16a34a;--ok0:#dcfce7;
+      --er:#dc2626;--er0:#fee2e2;--wn:#d97706;--wn0:#fef3c7;
+      --n0:#f8fafb;--n1:#e2e8f0;--n3:#94a3b8;--n5:#475569;--n7:#1e293b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Inter',sans-serif;background:#f0f4f1;min-height:100vh;color:var(--n7);}
+    .topbar{background:linear-gradient(135deg,var(--d7),var(--d6));padding:14px 24px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+    .topbar img{width:42px;height:42px;border-radius:50%;}
+    .bank-name{color:#fff;font-weight:700;font-size:1rem;}
+    .bank-sub{color:rgba(255,255,255,.6);font-size:.72rem;margin-top:1px;}
+    .badge{padding:5px 14px;border-radius:20px;font-size:.75rem;font-weight:700;letter-spacing:.5px;margin-left:auto;}
+    .badge.PENDING{background:var(--wn0);color:var(--wn);}
+    .badge.APPROVED,.badge.FULLYAPPROVED{background:var(--ok0);color:var(--ok);}
+    .badge.REJECTED{background:var(--er0);color:var(--er);}
+    .container{max-width:720px;margin:32px auto;padding:0 16px 60px;}
+    .card{background:#fff;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;overflow:hidden;}
+    .card-hdr{background:linear-gradient(135deg,var(--d7),var(--d6));color:#fff;padding:14px 20px;font-size:.85rem;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:10px;}
+    .card-body{padding:20px;}
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .info-item label{display:block;font-size:.68rem;font-weight:600;color:var(--n3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+    .info-item .val{font-size:.9rem;font-weight:600;}
+    .info-item.full{grid-column:1/-1;}
+    .val.big{font-size:1.3rem;font-weight:900;color:var(--d6);font-family:'JetBrains Mono',monospace;}
+    .score-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--n1);margin-top:12px;}
+    .score-circle{width:72px;height:72px;border-radius:50%;border:4px solid var(--d6);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:900;color:var(--d6);}
+    .score-circle.hi{border-color:var(--ok);color:var(--ok);}
+    .score-circle.md{border-color:var(--wn);color:var(--wn);}
+    .score-circle.lo{border-color:var(--er);color:var(--er);}
+    .bod-list{display:flex;flex-direction:column;gap:8px;}
+    .bod-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;border:1.5px solid var(--n1);background:var(--n0);}
+    .bod-num{width:26px;height:26px;border-radius:50%;background:var(--d6);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .bod-name{font-size:.82rem;font-weight:600;flex:1;}
+    .bod-ts{font-size:.68rem;color:var(--n3);margin-top:2px;}
+    .st{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+    .st.PENDING{background:var(--wn0);color:var(--wn);}
+    .st.APPROVED{background:var(--ok0);color:var(--ok);}
+    .st.REJECTED{background:var(--er0);color:var(--er);}
+    .yours-card{border:2px solid var(--d6);}
+    .yours-hdr{background:var(--d6) !important;}
+    textarea{width:100%;border:1.5px solid var(--n1);border-radius:6px;padding:10px 12px;font-family:'Inter',sans-serif;font-size:.85rem;color:var(--n7);resize:vertical;min-height:80px;margin-top:6px;}
+    textarea:focus{outline:none;border-color:var(--d6);}
+    .action-btns{display:flex;gap:12px;margin-top:16px;}
+    .btn-approve,.btn-reject{flex:1;padding:14px;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s;}
+    .btn-approve{background:var(--ok);color:#fff;}
+    .btn-approve:hover{background:#15803d;}
+    .btn-reject{background:var(--er);color:#fff;}
+    .btn-reject:hover{background:#b91c1c;}
+    .btn-approve:disabled,.btn-reject:disabled{opacity:.5;cursor:not-allowed;}
+    .decided-box{text-align:center;padding:24px;}
+    .decided-box .ico{font-size:3rem;margin-bottom:8px;}
+    .decided-box .msg{font-size:1rem;font-weight:700;}
+    .decided-box .sub{font-size:.8rem;color:var(--n3);margin-top:4px;white-space:pre-line;}
+    .sum-tbl{width:100%;border-collapse:collapse;font-size:.8rem;}
+    .sum-tbl td{padding:7px 12px;border-bottom:1px solid var(--n1);vertical-align:top;}
+    .sum-tbl td:first-child{font-weight:600;color:var(--n5);width:40%;background:var(--n0);}
+    .center{text-align:center;padding:60px 20px;}
+    .center .ico{font-size:3rem;margin-bottom:12px;}
+    .center h2{font-size:1.1rem;color:var(--n7);margin-bottom:6px;}
+    .center p{font-size:.85rem;color:var(--n3);}
+    .spinner{width:40px;height:40px;border:4px solid var(--n1);border-top-color:var(--d6);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;align-items:center;justify-content:center;}
+    .overlay.show{display:flex;}
+    .overlay-box{background:#fff;border-radius:16px;padding:40px 32px;text-align:center;max-width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+    .overlay-box .ico{font-size:4rem;margin-bottom:12px;}
+    .overlay-box h2{font-size:1.2rem;font-weight:800;margin-bottom:8px;}
+    .overlay-box p{font-size:.85rem;color:var(--n3);line-height:1.5;}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <img src="https://rbcci-lgtm.github.io/Background-Checking-Credit-Scoring/rbcci-seal.png" onerror="this.style.display='none'">
+  <div>
+    <div class="bank-name">Rural Bank of Calbayog City, Inc.</div>
+    <div class="bank-sub">BOARD APPROVAL PORTAL &mdash; CONFIDENTIAL</div>
+  </div>
+  <div id="overallBadge" style="display:none;padding:5px 14px;border-radius:20px;font-size:.75rem;font-weight:700;margin-left:auto;"></div>
+</div>
+
+<div class="container">
+  <!-- Loading -->
+  <div class="card" id="loadingCard">
+    <div class="card-body center">
+      <div class="spinner"></div>
+      <h2>Loading Approval Request...</h2>
+      <p>Please wait while we fetch the loan details.</p>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="card" id="errorCard" style="display:none">
+    <div class="card-body center">
+      <div class="ico">&#x26A0;&#xFE0F;</div>
+      <h2 id="errorMsg">Invalid Approval Link</h2>
+      <p>This link may be invalid or has expired. Please contact RBCCI for assistance.</p>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div id="approvalContent" style="display:none">
+
+    <!-- Loan Summary -->
+    <div class="card">
+      <div class="card-hdr">&#x1F4CB; Loan Application Summary</div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item full">
+            <label>Borrower / Applicant</label>
+            <div class="val" id="dName" style="font-size:1.1rem;font-weight:700;"></div>
+          </div>
+          <div class="info-item">
+            <label>Application Code</label>
+            <div class="val" id="dCode" style="font-family:'JetBrains Mono';font-size:.8rem;"></div>
+          </div>
+          <div class="info-item">
+            <label>Loan Amount</label>
+            <div class="val big" id="dAmount"></div>
+          </div>
+        </div>
+        <div class="score-row">
+          <div class="score-circle" id="scoreCircle"></div>
+          <div>
+            <div style="font-size:.9rem;font-weight:700;" id="dRating"></div>
+            <div style="font-size:.75rem;color:var(--n5);margin-top:3px;" id="dRec"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Summary Table -->
+    <div class="card">
+      <div class="card-hdr">&#x1F4CA; Full Report Summary</div>
+      <div class="card-body" style="padding:0">
+        <table class="sum-tbl" id="sumTable"></table>
+      </div>
+    </div>
+
+    <!-- BOD Status -->
+    <div class="card">
+      <div class="card-hdr">&#x1F465; Board of Directors &mdash; Approval Status</div>
+      <div class="card-body">
+        <div class="bod-list" id="bodList"></div>
+      </div>
+    </div>
+
+    <!-- Your Decision -->
+    <div class="card yours-card">
+      <div class="card-hdr yours-hdr">&#x270D;&#xFE0F; Your Decision &mdash; <span id="yourName"></span></div>
+      <div class="card-body">
+        <div id="alreadyDecided" style="display:none">
+          <div class="decided-box">
+            <div class="ico" id="decIco"></div>
+            <div class="msg" id="decMsg"></div>
+            <div class="sub" id="decTs"></div>
+          </div>
+        </div>
+        <div id="decisionForm">
+          <label style="font-size:.82rem;font-weight:600;color:var(--n5);">Remarks / Notes <span style="font-weight:400;color:var(--n3)">(optional)</span></label>
+          <textarea id="remarksInput" placeholder="Enter your remarks, conditions, or reasons for rejection..."></textarea>
+          <div class="action-btns">
+            <button class="btn-approve" id="btnA" onclick="submitDecision('APPROVED')">&#x2705; Approve</button>
+            <button class="btn-reject"  id="btnR" onclick="submitDecision('REJECTED')">&#x274C; Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Success overlay -->
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div class="ico" id="ovIco"></div>
+    <h2 id="ovTitle"></h2>
+    <p id="ovMsg"></p>
+  </div>
+</div>
+
+<script>
+var URL = 'https://script.google.com/macros/s/AKfycbx5cfixkka7bcw7PyrY8iGDNE3ea6vym5ox2xnEMEol_Z4kkxwhzD2QHpIh5OUKgoMiwg/exec';
+var TOKEN = new URLSearchParams(window.location.search).get('token') || '';
+var DATA  = null;
+
+async function init() {
+  if (!TOKEN) { showErr('No approval token in this link.'); return; }
+  try {
+    var r = await fetch(URL, { method:'POST', redirect:'follow', body: JSON.stringify({ __action:'fetchForApproval', token:TOKEN }) });
+    var d = JSON.parse(await r.text());
+    if (d.result === 'success') { DATA = d; render(d); }
+    else showErr(d.message || 'Invalid or expired link.');
+  } catch(e) { showErr('Could not connect: ' + e.message); }
+}
+
+function render(d) {
+  document.getElementById('loadingCard').style.display = 'none';
+  document.getElementById('approvalContent').style.display = 'block';
+
+  // Header
+  document.getElementById('dName').textContent   = d.borrowerName || '&#x2014;';
+  document.getElementById('dCode').textContent   = d.appCode      || '&#x2014;';
+  document.getElementById('dAmount').textContent = d.loanAmount   || '&#x2014;';
+  document.getElementById('dRating').textContent = d.rating       || '&#x2014;';
+  document.getElementById('dRec').textContent    = d.recommendation || '&#x2014;';
+
+  // Score circle
+  var sc = parseFloat(d.score) || 0;
+  var cEl = document.getElementById('scoreCircle');
+  cEl.textContent = sc > 0 ? sc + '/100' : '&#x2014;';
+  if (sc >= 65) cEl.classList.add('hi');
+  else if (sc >= 55) cEl.classList.add('md');
+  else if (sc > 0)   cEl.classList.add('lo');
+
+  // Summary table
+  var sm = d.summary || {};
+  var rows = [
+    ['Reference No.',         d.appCode],
+    ['Loan Amount',           d.loanAmount],
+    ['Loan Term',             sm.loanTerm       || '&#x2014;'],
+    ['Interest Rate',         sm.interestRate   || '&#x2014;'],
+    ['Loan Purpose',          sm.loanPurpose    || '&#x2014;'],
+    ['Classification',        sm.classification || '&#x2014;'],
+    ['Borrower Category',     sm.borrowerType   || '&#x2014;'],
+    ['Gross Monthly Income',  sm.grossIncome    || '&#x2014;'],
+    ['Monthly Amortization',  sm.monthlyAmort   || '&#x2014;'],
+    ['DSCR',                  sm.dscr           || '&#x2014;'],
+    ['DTI Ratio',             sm.dti            || '&#x2014;'],
+    ['CIC Report',            sm.cicReport      || '&#x2014;'],
+    ['Collateral',            sm.collateral     || '&#x2014;'],
+    ['Credit Score',          (sc > 0 ? sc : '&#x2014;') + ' / 100'],
+    ['Rating',                d.rating          || '&#x2014;'],
+    ['Investigator',          sm.investigator   || '&#x2014;'],
+    ['Date of Investigation', sm.invDate        || '&#x2014;'],
+  ];
+  document.getElementById('sumTable').innerHTML = rows.map(function(r) {
+    return '<tr><td>' + r[0] + '</td><td>' + (r[1] || '&#x2014;') + '</td></tr>';
+  }).join('');
+
+  // Overall badge
+  var badge = document.getElementById('overallBadge');
+  var ovSt  = d.overallStatus || 'PENDING';
+  badge.style.display     = 'inline-block';
+  badge.textContent       = ovSt;
+  badge.className         = 'badge ' + ovSt.replace(' ','');
+  badge.style.background  = ovSt === 'FULLY APPROVED' ? 'var(--ok0)' : ovSt === 'REJECTED' ? 'var(--er0)' : 'var(--wn0)';
+  badge.style.color       = ovSt === 'FULLY APPROVED' ? 'var(--ok)'  : ovSt === 'REJECTED' ? 'var(--er)'  : 'var(--wn)';
+
+  // BOD list
+  var members = d.allMembers || [];
+  document.getElementById('bodList').innerHTML = members.length
+    ? members.map(function(m, i) {
+        return '<div class="bod-item">' +
+          '<div class="bod-num">' + (i+1) + '</div>' +
+          '<div style="flex:1"><div class="bod-name">' + (m.name||'Board Member '+(i+1)) + '</div>' +
+          (m.timestamp ? '<div class="bod-ts">' + m.timestamp + '</div>' : '') +
+          (m.remarks ? '<div class="bod-ts" style="font-style:italic">"' + m.remarks + '"</div>' : '') +
+          '</div><span class="st ' + (m.status||'PENDING') + '">' + (m.status||'PENDING') + '</span></div>';
+      }).join('')
+    : '<div style="color:var(--n3);font-size:.85rem;text-align:center;padding:10px;">Status loading...</div>';
+
+  // Your section
+  document.getElementById('yourName').textContent = d.bodName || 'Board Member';
+  if (d.status && d.status !== 'PENDING') {
+    document.getElementById('decisionForm').style.display   = 'none';
+    document.getElementById('alreadyDecided').style.display = 'block';
+    document.getElementById('decIco').textContent = d.status === 'APPROVED' ? '&#x2705;' : '&#x274C;';
+    document.getElementById('decMsg').textContent = 'You have already ' + d.status + ' this application.';
+    document.getElementById('decMsg').style.color = d.status === 'APPROVED' ? 'var(--ok)' : 'var(--er)';
+    document.getElementById('decTs').textContent  = 'Recorded: ' + (d.timestamp || '&#x2014;') +
+      (d.remarks ? '
+Remarks: "' + d.remarks + '"' : '');
+  }
+}
+
+async function submitDecision(decision) {
+  var remarks = document.getElementById('remarksInput').value.trim();
+  var btnA = document.getElementById('btnA');
+  var btnR = document.getElementById('btnR');
+  btnA.disabled = btnR.disabled = true;
+  btnA.textContent = btnR.textContent = '&#x23F3; Submitting...';
+
+  try {
+    var r = await fetch(URL, {
+      method:'POST', redirect:'follow',
+      body: JSON.stringify({ __action:'submitBoardDecision', token:TOKEN, decision:decision, remarks:remarks })
+    });
+    var res = JSON.parse(await r.text());
+    if (res.result === 'success') {
+      var isApp = decision === 'APPROVED';
+      document.getElementById('ovIco').innerHTML  = isApp ? '&#x2705;' : '&#x274C;';
+      document.getElementById('ovTitle').textContent = isApp ? 'Approval Recorded!' : 'Rejection Recorded!';
+      document.getElementById('ovMsg').textContent   =
+        'Your decision has been saved. ' +
+        (res.overall === 'FULLY APPROVED' ? '&#x1F389; All board members have approved this application!'
+        : res.overall === 'REJECTED'      ? 'This application has been rejected.'
+        : 'Waiting for other board members to complete their review.');
+      document.getElementById('overlay').classList.add('show');
+      document.getElementById('decisionForm').style.display   = 'none';
+      document.getElementById('alreadyDecided').style.display = 'block';
+      document.getElementById('decIco').innerHTML = isApp ? '&#x2705;' : '&#x274C;';
+      document.getElementById('decMsg').textContent = 'You have ' + decision + ' this application.';
+      document.getElementById('decMsg').style.color = isApp ? 'var(--ok)' : 'var(--er)';
+    } else throw new Error(res.message || 'Submission failed');
+  } catch(e) {
+    btnA.disabled = btnR.disabled = false;
+    btnA.innerHTML = '&#x2705; Approve'; btnR.innerHTML = '&#x274C; Reject';
+    alert('Error: ' + e.message);
+  }
+}
+
+function showErr(msg) {
+  document.getElementById('loadingCard').style.display = 'none';
+  document.getElementById('errorCard').style.display   = 'block';
+  document.getElementById('errorMsg').textContent      = msg;
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
